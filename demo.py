@@ -10,13 +10,16 @@ from decision_trace import impact
 def render(database, evidence_id):
     result = impact(database, evidence_id)
     if result["paths"]:
-        rows = "".join(
-            "<li><strong>{}</strong><span>via {}</span></li>".format(
-                escape(path["decision"]), escape(path["review"])
-            )
-            for path in result["paths"]
-        )
-        status = f'<h2>{len(result["paths"])} affected decisions</h2><ul>{rows}</ul>'
+        by_decision = {}
+        for path in result["paths"]:
+            by_decision.setdefault(path["decision"], []).append(path["review"])
+        rows = []
+        for decision, reviews in by_decision.items():
+            paths = "".join(f"<span>via {escape(review)}</span>" for review in reviews)
+            rows.append(f"<li><strong>{escape(decision)}</strong>{paths}</li>")
+        count = len(by_decision)
+        noun = "decision" if count == 1 else "decisions"
+        status = f"<h2>{count} affected {noun}</h2><ul>{''.join(rows)}</ul>"
     elif result["evidence_found"]:
         status = "<h2>No dependent decisions</h2><p>This evidence exists in the graph.</p>"
     else:
